@@ -1,0 +1,31 @@
+{
+  "name": "agent-ops-room",
+  "version": "0.3.0",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "description": "Autonomous agent ops room for routing GitHub issues to AI runtimes through a real-time web UI.",
+  "homepage": "https://github.com/Wallens11/agent-ops-room",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Wallens11/agent-ops-room.git"
+  },
+  "keywords": ["ai-agent", "autonomous", "claude", "codex", "github", "ops"],
+  "scripts": {
+    "start": "node server.mjs",
+    "demo": "node demo.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "room": "node tools/rei-cli.mjs activate room",
+    "widget": "node tools/rei-cli.mjs activate widget",
+    "stop": "node tools/rei-cli.mjs stop",
+    "status": "node tools/rei-cli.mjs status",
+    "report-only": "node tools/report-only-bridge.mjs",
+    "report-only-worker": "node tools/report-only-worker.mjs",
+    "report-only-service": "node tools/report-only-worker-cli.mjs",
+    "execute-worker": "node tools/execute-worker.mjs",
+    "execute-service": "node tools/execute-worker-cli.mjs",
+    "setup": "node setup.mjs"
+  }
+}

@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Agent Ops Room</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div id="demo-banner" class="demo-banner" hidden>
+      <span class="demo-banner-icon">✦</span>
+      Demo Mode — Rei is running on simulated data.
+      Try it live: remove <code>DEMO_MODE=true</code> and configure <code>rei.config.json</code>.
+    </div>
+    <div class="background-grid"></div>
+    <main class="shell">
+      <header class="topbar">
+        <div class="topbar-copy">
+          <div class="rei-identity">
+            <div class="rei-avatar" title="Rei — autonomous agent">🤖</div>
+            <div>
+              <div class="rei-name">Rei</div>
+              <div class="rei-tagline">AUTONOMOUS OPS AGENT</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <div class="view-switch" aria-label="View mode">
+            <button class="view-button is-active" data-mode="room" type="button">Room</button>
+            <button class="view-button" data-mode="widget" type="button">Widget</button>
+          </div>
+          <button id="editor-toggle" class="editor-toggle" type="button" aria-expanded="false">
+            Layout Edit
+          </button>
+        </div>
+      </header>
+
+      <section class="workspace-dock">
+        <article class="workspace-card workspace-card-active">
+          <p class="panel-label">Active Room</p>
+          <h3 id="active-room-repo">workspace</h3>
+          <p id="active-room-meta" class="dim mono">1 issue | standby</p>
+          <p id="active-room-title" class="dim">No active room yet.</p>
+        </article>
+
+        <div id="sleeping-room-list" class="sleeping-room-list"></div>
+      </section>
+
+      <section class="room-layout">
+        <article class="room-card">
+          <div class="room-overlay">
+            <div class="pill-row">
+              <span id="status-pill" class="status-pill status-idle">Idle</span>
+              <span id="phase-chip" class="chip">Standby</span>
+              <span id="focus-chip" class="chip">Lead Table</span>
+              <span id="assignment-chip" class="chip" hidden>Next: Review</span>
+              <span id="mode-chip" class="chip">Solo</span>
+              <span id="confidence-chip" class="chip">focus 46%</span>
+            </div>
+            <span id="activity-age" class="activity-age">— rei watching —</span>
+          </div>
+
+          <div class="scene-shell">
+            <canvas
+              id="room-canvas"
+              width="640"
+              height="420"
+              aria-label="Rei operations room"
+            ></canvas>
+          </div>
+
+          <div class="scene-detail-card">
+            <p class="panel-label">Scene Detail</p>
+            <h3 id="scene-detail-title">Room details</h3>
+            <p id="scene-detail-body" class="dim">
+              Hover a desk or click Rei to inspect her current state.
+            </p>
+          </div>
+
+          <section id="layout-editor" class="layout-editor" hidden>
+            <div class="layout-editor-head">
+              <div>
+                <p class="panel-label">Office Editor</p>
+                <h3 id="editor-entity-title">Lead Table</h3>
+                <p id="editor-entity-meta" class="dim mono">zone:lab | x 322 | y 216</p>
+              </div>
+              <p id="editor-status" class="dim">
+                Layout is using default schema.
+              </p>
+            </div>
+
+            <div class="layout-editor-body">
+              <div id="editor-entity-list" class="editor-entity-list"></div>
+
+              <div class="layout-editor-controls">
+                <div class="editor-step-row">
+                  <button class="editor-step-button is-active" data-editor-step="4" type="button">4px</button>
+                  <button class="editor-step-button" data-editor-step="8" type="button">8px</button>
+                  <button class="editor-step-button" data-editor-step="16" type="button">16px</button>
+                </div>
+
+                <div class="editor-pad" aria-label="Move selected layout entity">
+                  <button class="editor-nudge-button" data-editor-nudge="up" type="button">↑</button>
+                  <div class="editor-pad-row">
+                    <button class="editor-nudge-button" data-editor-nudge="left" type="button">←</button>
+                    <button class="editor-nudge-button editor-nudge-button-center" type="button" disabled>move</button>
+                    <button class="editor-nudge-button" data-editor-nudge="right" type="button">→</button>
+                  </div>
+                  <button class="editor-nudge-button" data-editor-nudge="down" type="button">↓</button>
+                </div>
+
+                <div class="editor-action-row">
+                  <button id="editor-save" class="editor-action-button" type="button">Save Local</button>
+                  <button id="editor-reset" class="editor-action-button is-secondary" type="button">Reset</button>
+                  <button id="editor-export" class="editor-action-button is-secondary" type="button">Export JSON</button>
+                  <label class="editor-action-button is-secondary editor-import-label">
+                    Import JSON
+                    <input id="editor-import" type="file" accept=".json,application/json" hidden />
+                  </label>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <div class="room-caption">
+            <div class="caption-block">
+              <p class="panel-label">Room Phase</p>
+              <h2 id="phase-title">Standby</h2>
+              <p id="phase-reason" class="dim">
+                Rei is in standby. Quiet — waiting for signals.
+              </p>
+            </div>
+
+            <div class="caption-block">
+              <p id="focus-label" class="panel-label">Active Desk</p>
+              <h2 id="focus-title">Lead Table</h2>
+              <p id="focus-reason" class="dim">
+                No hot desk yet. Rei is scanning.
+              </p>
+              <p id="assignment-hint" class="dim mono" hidden></p>
+            </div>
+
+            <div class="caption-block mission-block">
+              <p class="panel-label">Current Task</p>
+              <h3 id="task-title">Rei on standby</h3>
+              <p id="task-repo" class="dim mono">rei | watching</p>
+            </div>
+
+            <div class="caption-block skill-block">
+              <p class="panel-label">Skill Pulse</p>
+              <div id="skill-list" class="skill-list"></div>
+            </div>
+
+            <div class="legend">
+              <span class="legend-item frontend">Frontend</span>
+              <span class="legend-item backend">Backend</span>
+              <span class="legend-item database">Database</span>
+              <span class="legend-item review">Review</span>
+              <span class="legend-item lab">Lead</span>
+            </div>
+          </div>
+        </article>
+
+        <aside class="inspector">
+          <article class="panel compact-panel">
+            <p class="panel-label">Current Objective</p>
+            <h3 id="objective-title">Loading...</h3>
+            <p id="objective-meta" class="mono dim">...</p>
+            <div class="meta-row">
+              <span id="objective-repo-chip" class="chip">repo</span>
+              <span id="objective-phase-chip" class="chip">phase</span>
+            </div>
+            <p id="objective-detail" class="thread-title">Loading active objective...</p>
+          </article>
+
+          <article id="runtime-panel" class="panel compact-panel">
+            <p class="panel-label">Live Now</p>
+            <h3 id="runtime-live-title">No live activity yet.</h3>
+            <p id="runtime-live-meta" class="dim mono">room idle</p>
+            <div class="mini-divider"></div>
+            <p class="panel-label">Last Finished</p>
+            <h4 id="runtime-finished-title">Nothing finished yet.</h4>
+            <p id="runtime-finished-meta" class="dim mono">thread</p>
+            <div class="mini-divider"></div>
+            <p class="panel-label">Last Specific Repo</p>
+            <h4 id="repo-context-name">-</h4>
+            <p id="repo-context-cwd" class="mono dim">-</p>
+            <p id="repo-context-title" class="dim">No specific repo context yet.</p>
+          </article>
+        </aside>
+      </section>
+
+      <section class="panel-grid">
+        <article class="panel">
+          <p class="panel-label">Cross-device Continuity</p>
+          <div class="item-head">
+            <strong id="handoff-title">Today Handoff</strong>
+            <span id="handoff-chip" class="item-chip">syncing</span>
+          </div>
+          <p id="handoff-meta" class="dim mono">checking latest recap</p>
+          <ul id="handoff-list" class="stack-list"></ul>
+          <button id="handoff-generate-button" class="report-only-button" type="button" style="margin-top:8px;">
+            Generate Handoff
+          </button>
+          <p id="handoff-generate-status" class="dim mono" style="margin-top:4px;font-size:11px;"></p>
+        </article>
+
+        <article class="panel github-inbox-panel">
+          <p class="panel-label">GitHub Inbox</p>
+          <div class="item-head">
+            <strong id="github-inbox-title">GitHub Inbox</strong>
+            <span id="github-inbox-chip" class="item-chip">idle</span>
+          </div>
+          <p id="github-inbox-meta">0 todo | 0 in progress | 0 blocked</p>
+          <p id="github-inbox-scope" class="dim mono">open | agent:rei | synced not yet</p>
+          <h4 id="github-queue-title">Queue idle</h4>
+          <p id="github-queue-detail" class="dim">No active in-progress issue yet.</p>
+          <div class="mini-divider"></div>
+          <p class="panel-label">Report-only Bridge</p>
+          <h4 id="github-report-title">Checking bridge...</h4>
+          <p id="github-report-detail" class="dim">Waiting for local preview.</p>
+          <p id="github-report-note" class="dim mono">No active report-only issue yet.</p>
+          <button id="github-report-button" class="report-only-button" type="button" disabled>
+            Checking...
+          </button>
+          <div class="mini-divider"></div>
+          <p class="panel-label">Autopilot</p>
+          <h4 id="github-autopilot-title">Autopilot Off</h4>
+          <p id="github-autopilot-detail" class="dim">Manual trigger only.</p>
+          <p id="github-autopilot-note" class="dim mono">
+            Enable autopilot to auto-post one report-only pickup per active issue.
+          </p>
+          <button id="github-autopilot-button" class="report-only-button autopilot-button" type="button">
+            Enable Autopilot
+          </button>
+          <div class="mini-divider"></div>
+          <p class="panel-label">Service</p>
+          <h4 id="github-service-title">Service Checking</h4>
+          <p id="github-service-detail" class="dim">Checking the local report-only service.</p>
+          <p id="github-service-note" class="dim mono">
+            Waiting for the local service status endpoint.
+          </p>
+          <button id="github-service-button" class="report-only-button service-button" type="button" disabled>
+            Checking...
+          </button>
+          <ul id="github-inbox-list" class="stack-list"></ul>
+        </article>
+
+        <article class="panel">
+          <p class="panel-label">Execute Agent</p>
+          <div class="item-head">
+            <strong id="github-execute-title">Execute Checking</strong>
+            <span id="github-execute-chip" class="item-chip">syncing</span>
+          </div>
+          <p id="github-execute-detail" class="dim">Checking the execute queue.</p>
+          <p id="github-execute-note" class="dim mono">Waiting for the local execute service.</p>
+          <ul id="github-execute-trust" class="stack-list" hidden></ul>
+          <button id="github-execute-button" class="report-only-button service-button" type="button" disabled>
+            Checking...
+          </button>
+          <div style="display:flex;gap:8px;margin-top:8px;align-items:center;">
+            <button id="github-execute-worker2-button" class="report-only-button service-button" type="button" style="margin-top:0;flex:1;font-size:11px;">
+              Start Worker 2
+            </button>
+            <span id="github-execute-worker2-badge" class="item-chip" style="font-size:10px;">stopped</span>
+          </div>
+        </article>
+
+        <article class="panel">
+          <p class="panel-label">Task Queue</p>
+          <div class="item-head">
+            <strong id="task-queue-title">Direct Tasks</strong>
+            <span id="task-queue-chip" class="item-chip">idle</span>
+            <span id="worker-status-badge" class="item-chip" title="Execute worker status">worker stopped</span>
+          </div>
+          <textarea
+            id="task-queue-input"
+            placeholder="Deskripsikan task untuk Rei..."
+            rows="2"
+            style="width:100%;box-sizing:border-box;margin-top:8px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.12);border-radius:10px;padding:8px 10px;color:inherit;font-family:monospace;font-size:12px;resize:vertical;"
+          ></textarea>
+          <div style="display:flex;gap:8px;margin-top:8px;align-items:center;">
+            <select id="task-queue-runtime" style="flex:1;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.12);border-radius:8px;padding:5px 8px;color:inherit;font-family:monospace;font-size:12px;">
+              <option value="">Auto</option>
+              <option value="claude-code">Claude Code</option>
+              <option value="codex">Codex</option>
+            </select>
+            <button id="task-queue-submit" class="report-only-button" type="button" style="margin-top:0;flex:1;" disabled>
+              Submit
+            </button>
+          </div>
+          <div class="mini-divider"></div>
+          <ul id="task-queue-list" class="stack-list"></ul>
+        </article>
+
+        <article class="panel">
+          <p class="panel-label">Agent Metrics</p>
+          <div class="item-head">
+            <strong>Performance</strong>
+            <span id="metrics-success-badge" class="item-chip" style="font-variant-numeric:tabular-nums;">—%</span>
+          </div>
+          <p id="metrics-total-runs" class="dim mono" style="font-size:11px;margin-top:2px;">loading...</p>
+          <div class="mini-divider"></div>
+          <p class="panel-label">By Runtime</p>
+          <div id="metrics-runtime-bars" style="margin-top:6px;min-height:20px;"></div>
+          <div class="mini-divider"></div>
+          <p class="panel-label">Last 10 Runs</p>
+          <div id="metrics-recent-dots" style="margin-top:6px;display:flex;flex-wrap:wrap;gap:2px;min-height:14px;"></div>
+        </article>
+
+        <article class="panel">
+          <p class="panel-label">Rei's Brain</p>
+          <div class="item-head">
+            <strong id="brain-mood-badge" style="text-transform:capitalize;">— mood</strong>
+            <span id="brain-memory-count" class="item-chip" style="font-variant-numeric:tabular-nums;">0</span>
+          </div>
+          <p id="brain-mood-tagline" class="dim" style="font-size:11px;margin-top:2px;font-style:italic;">…</p>
+          <p id="brain-cost-summary" class="dim mono" style="font-size:11px;margin-top:6px;">no runs yet</p>
+          <p id="brain-cost-total" class="dim mono" style="font-size:10px;opacity:.55;margin-top:1px;">all-time: $0.000</p>
+          <div class="mini-divider"></div>
+          <p class="panel-label" style="margin-bottom:4px;">Rei's thoughts</p>
+          <div id="brain-thoughts-list" style="max-height:180px;overflow-y:auto;"></div>
+          <div class="mini-divider"></div>
+          <input id="brain-memory-search" type="text"
+                 placeholder="Search Rei's memory..."
+                 style="width:100%;background:rgba(8,20,34,0.5);border:1px solid rgba(255,255,255,0.08);color:#edf3ff;padding:5px 8px;font-size:11px;border-radius:4px;font-family:'IBM Plex Mono',monospace;outline:none;" />
+          <div id="brain-memory-list" style="margin-top:8px;max-height:240px;overflow-y:auto;"></div>
+        </article>
+
+        <article class="panel">
+          <p class="panel-label">Artifacts</p>
+          <div class="item-head">
+            <strong id="artifacts-title">Visual Outputs</strong>
+            <span id="artifacts-chip" class="item-chip" hidden>0</span>
+          </div>
+          <p id="artifacts-empty" class="dim" style="font-size:12px;">No visual artifacts yet. Rei will generate HTML diagrams here when using the visual-explainer skill.</p>
+          <ul id="artifacts-list" class="stack-list"></ul>
+        </article>
+
+        <article class="panel">
+          <p class="panel-label">Workstreams</p>
+          <ul id="workstream-list" class="stack-list"></ul>
+        </article>
+
+        <article class="panel">
+          <p class="panel-label">Squad Cast</p>
+          <ul id="crew-list" class="crew-list"></ul>
+        </article>
+
+        <article class="panel">
+          <p class="panel-label">Event Timeline</p>
+          <ul id="event-list" class="stack-list"></ul>
+        </article>
+
+        <article class="panel recent-panel">
+          <p class="panel-label">Recent Threads</p>
+          <ul id="recent-list" class="stack-list"></ul>
+        </article>
+      </section>
+    </main>
+
+    <!-- ── Floating Rei chat panel (bottom-right) ───────────────────────── -->
+    <aside id="rei-chat-panel">
+      <div id="rei-chat-header" role="button" tabindex="0">
+        <strong>💬 chat with rei <span id="rei-chat-unread" hidden></span></strong>
+        <span id="rei-chat-toggle" style="opacity:.55;">collapse</span>
+      </div>
+      <div id="rei-chat-list"></div>
+      <form id="rei-chat-form" autocomplete="off">
+        <textarea id="rei-chat-input" rows="1" placeholder="say something to rei — try /help" maxlength="1500"></textarea>
+        <div id="rei-chat-hint">enter to send · shift+enter for newline · /help for commands</div>
+      </form>
+    </aside>
+
+    <script type="module" src="/app.js"></script>
+    <script type="module" src="/rei-chat-panel.js"></script>
+  </body>
+</html>
