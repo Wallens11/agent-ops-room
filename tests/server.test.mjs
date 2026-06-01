@@ -694,10 +694,10 @@ test("parseDailyDeviceHandoffMarkdown extracts the latest day into structured se
 ## 2026-04-01
 ### Today At A Glance
 - Pixel room now shows a handoff panel
-- App 50 sync guidance expanded
+- Batch sync guidance expanded
 
 ### First Notes To Open Next
-- references/visa-bulk-mgmt.md
+- references/batch-sync.md
 - references/daily-device-handoff.md
 
 ### Carry-Over Context
@@ -708,11 +708,11 @@ test("parseDailyDeviceHandoffMarkdown extracts the latest day into structured se
   assert.deepEqual(parsed.sections, [
     {
       title: "Today At A Glance",
-      items: ["Pixel room now shows a handoff panel", "App 50 sync guidance expanded"]
+      items: ["Pixel room now shows a handoff panel", "Batch sync guidance expanded"]
     },
     {
       title: "First Notes To Open Next",
-      items: ["references/visa-bulk-mgmt.md", "references/daily-device-handoff.md"]
+      items: ["references/batch-sync.md", "references/daily-device-handoff.md"]
     },
     {
       title: "Carry-Over Context",
@@ -731,10 +731,10 @@ test("createServer exposes /api/handoff using the latest daily device handoff no
 ## 2026-04-01
 ### Today At A Glance
 - Pixel room handoff panel wired
-- Visa sync recap available
+- Connector sync recap available
 
 ### First Notes To Open Next
-- references/visa-bulk-mgmt.md
+- references/batch-sync.md
 `,
     "utf8"
   );
@@ -760,7 +760,7 @@ test("createServer exposes /api/handoff using the latest daily device handoff no
   assert.equal(body.sections[0].title, "Today At A Glance");
   assert.deepEqual(body.sections[0].items, [
     "Pixel room handoff panel wired",
-    "Visa sync recap available"
+    "Connector sync recap available"
   ]);
 });
 

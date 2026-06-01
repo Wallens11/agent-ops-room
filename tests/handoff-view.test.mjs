@@ -13,11 +13,11 @@ test("buildDailyHandoffViewModel exposes the latest recap sections for the panel
     sections: [
       {
         title: "Today At A Glance",
-        items: ["Pixel room handoff panel wired", "Visa sync recap available"]
+        items: ["Pixel room handoff panel wired", "Connector sync recap available"]
       },
       {
         title: "First Notes To Open Next",
-        items: ["references/visa-bulk-mgmt.md", "references/daily-device-handoff.md"]
+        items: ["references/batch-sync.md", "references/daily-device-handoff.md"]
       }
     ]
   });
@@ -29,7 +29,7 @@ test("buildDailyHandoffViewModel exposes the latest recap sections for the panel
     id: "section-0",
     title: "Today At A Glance",
     detail: "Pixel room handoff panel wired",
-    note: "Visa sync recap available",
+    note: "Connector sync recap available",
     tone: "ready"
   });
 });
